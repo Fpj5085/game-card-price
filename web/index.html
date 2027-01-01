@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#070c18" id="metaThemeColor" />
+  <title>卡带行情 · 多店比价</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("card_price_theme_v1");
+        if (t !== "light" && t !== "dark") {
+          t = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        }
+        document.documentElement.dataset.theme = t;
+        var m = document.getElementById("metaThemeColor");
+        if (m) m.setAttribute("content", t === "dark" ? "#070c18" : "#dce9f9");
+      } catch (e) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- L0 Apple Tahoe 流体光场漫射壁纸 -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <span class="ambient-orb orb-a"></span>
+    <span class="ambient-orb orb-b"></span>
+    <span class="ambient-orb orb-c"></span>
+    <span class="ambient-orb orb-d"></span>
+    <span class="ambient-sheen"></span>
+  </div>
+
+  <!-- L1 悬浮光学毛玻璃顶栏胶囊 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" id="brandHome" role="button" tabindex="0" title="回到顶部" aria-label="卡带行情 回到顶部">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">卡带行情</span>
+        <span class="brand-sub">多店比价</span>
+      </div>
+
+      <nav class="main-nav" id="mainNav" role="tablist" aria-label="主视图切换">
+        <button class="nav-tab active" data-tab="market" role="tab" aria-selected="true" type="button">全库行情</button>
+        <button class="nav-tab" data-tab="deals" role="tab" aria-selected="false" type="button">今日好价 <span class="nav-badge hidden" id="dealsBadge">0</span></button>
+        <button class="nav-tab" data-tab="positions" role="tab" aria-selected="false" type="button">我的持仓 <span class="nav-badge hidden" id="positionsBadge">0</span></button>
+      </nav>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="9" cy="9" r="6"></circle>
+          <path d="M13.5 13.5L17 17" stroke-linecap="round"></path>
+        </svg>
+        <input id="searchInput" type="text" placeholder="搜索游戏名、简称或英文名…" autocomplete="off" aria-label="搜索游戏" />
+        <button id="searchClear" class="search-clear hidden" type="button" aria-label="清空搜索">×</button>
+      </div>
+
+      <div class="topbar-right">
+        <div class="seg-control" id="platformTabs" role="tablist" aria-label="平台筛选">
+          <button class="seg-btn active" data-platform="" type="button">全部</button>
+          <button class="seg-btn" data-platform="NS" type="button">NS</button>
+          <button class="seg-btn" data-platform="NS2" type="button">NS2</button>
+          <button class="seg-btn" data-platform="PS4" type="button">PS4</button>
+          <button class="seg-btn" data-platform="PS5" type="button">PS5</button>
+        </div>
+
+        <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+          <svg class="icon-sun" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="10" cy="10" r="3.6"></circle>
+            <path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M15.3 4.7L14 6M6 14l-1.3 1.3"></path>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16.2 12.6A6.8 6.8 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8Z"></path>
+          </svg>
+        </button>
+
+        <button id="openCollectBtn" class="btn-outline" type="button" aria-label="采集新游戏">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M8 3v10M3 8h10" stroke-linecap="round"></path>
+          </svg>
+          <span class="btn-label">采集</span>
+        </button>
+
+        <div class="status-indicator" id="modeBadge" title="检测数据源中…">
+          <span class="status-dot"></span>
+          <span class="status-text">检测中</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ── 视图 1：全库行情 ── -->
+    <div id="marketPane">
+      <!-- L2 温润陶瓷半透筛选栏 -->
+      <section class="filter-bar glass-l2">
+        <div class="merchant-tabs" id="merchantStrip"></div>
+
+        <div class="filter-right">
+          <span class="stats-inline" id="statsInline">加载中…</span>
+          <label class="check-inline">
+            <input type="checkbox" id="onlyMatchedChk" />
+            <span>仅多店对比</span>
+          </label>
+          <div class="seg-control compact" id="priceModeSwitch" title="切换显示原价或买断预计净损(扣¥8邮)">
+            <button class="seg-btn active" data-pmode="price" type="button">原价</button>
+            <button class="seg-btn" data-pmode="netloss" type="button">净损</button>
+          </div>
+          <select id="sortSelect" class="sort-select" aria-label="排序方式">
+            <option value="max_recycle">多店热门</option>
+            <option value="hardcore">硬通货指数</option>
+            <option value="highest_recycle">最高回收</option>
+            <option value="min_used">最低二手</option>
+            <option value="spread">价差最小</option>
+            <option value="volatile">波幅最大</option>
+            <option value="stable">最平稳</option>
+            <option value="history">最多历史</option>
+          </select>
+          <div class="view-switch" id="viewSwitch" role="group" aria-label="视图切换">
+            <button class="view-btn active" data-view="grid" type="button" title="卡片网格" aria-label="卡片网格视图">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="2" y="2" width="5" height="5" rx="1.2"></rect>
+                <rect x="9" y="2" width="5" height="5" rx="1.2"></rect>
+                <rect x="2" y="9" width="5" height="5" rx="1.2"></rect>
+                <rect x="9" y="9" width="5" height="5" rx="1.2"></rect>
+              </svg>
+            </button>
+            <button class="view-btn" data-view="table" type="button" title="行情列表" aria-label="行情列表视图">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke-linecap="round"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 场景快捷过滤芯片 -->
+      <section class="preset-bar" id="presetBar" aria-label="场景快捷筛选">
+        <button class="preset-chip active" data-preset="" type="button">全部</button>
+        <button class="preset-chip" data-preset="hardcore" type="button">低损硬通货</button>
+        <button class="preset-chip" data-preset="stable" type="button">最平稳抗跌</button>
+        <button class="preset-chip" data-preset="volatile" type="button">波幅异动</button>
+      </section>
+
+      <!-- 高危预警条（整块语义玻璃底色 + 全周 1px 边框） -->
+      <section class="risk-banner hidden" id="riskBanner" role="alert"></section>
+
+      <!-- 卡片网格视图（默认） -->
+      <section id="gridView" class="card-grid" aria-live="polite"></section>
+
+      <!-- 紧凑行情列表视图 -->
+      <section id="tableView" class="table-card hidden">
+        <div class="table-wrap">
+          <table class="market-table">
+            <thead>
+              <tr>
+                <th style="min-width: 240px;">游戏</th>
+                <th class="num">最高回收</th>
+                <th class="num">最低二手</th>
+                <th class="num">折损 / 价差</th>
+                <th class="num">逃生门 / 波动</th>
+                <th style="min-width: 260px;">各店报价（售 / 外收）</th>
+                <th class="num">历史</th>
+              </tr>
+            </thead>
+            <tbody id="gamesTbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 分页 / 加载更多 -->
+      <div id="loadMoreWrap" class="load-more-wrap hidden">
+        <button id="loadMoreBtn" class="btn-load-more" type="button">加载更多</button>
+      </div>
+    </div>
+
+    <!-- ── 视图 2：今日好价（小黑盒笼中雀sama） ── -->
+    <div id="dealsPane" class="hidden">
+      <section class="deals-toolbar glass-l2">
+        <div class="deals-filters">
+          <select id="dealDateSelect" class="sort-select" aria-label="选择日期"></select>
+          <div class="seg-control compact" id="dealPlatformTabs" role="tablist" aria-label="好价平台筛选">
+            <button class="seg-btn active" data-dplat="" type="button">全部</button>
+            <button class="seg-btn" data-dplat="NS" type="button">NS</button>
+            <button class="seg-btn" data-dplat="NS2" type="button">NS2</button>
+            <button class="seg-btn" data-dplat="PS5" type="button">PS5</button>
+          </div>
+          <select id="dealSectionSelect" class="sort-select" aria-label="选择分区">
+            <option value="">全部分区</option>
+          </select>
+          <label class="check-inline">
+            <input type="checkbox" id="dealOnlyProfitChk" />
+            <span>只看可倒赚/白玩(净损≤¥10)</span>
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="dealOnlyMatchedChk" />
+            <span>只看已匹配回收</span>
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="dealHideCodeChk" checked />
+            <span>隐藏兑换码</span>
+          </label>
+        </div>
+        <div class="deals-actions">
+          <button id="syncDealsBtn" class="btn-outline" type="button">同步今日好价</button>
+        </div>
+      </section>
+
+      <div class="deals-summary-row">
+        <span id="dealsSummaryText">加载中…</span>
+        <span id="dealsPostLinks" class="deals-post-links"></span>
+      </div>
+
+      <!-- Top 4 套利焦点玻璃带 -->
+      <section id="dealsFeatured" class="deals-featured hidden" aria-label="今日好价套利焦点"></section>
+
+      <section class="table-card">
+        <div class="table-wrap">
+          <table class="market-table deals-table">
+            <thead>
+              <tr>
+                <th style="min-width: 280px;">游戏 / 来源分区</th>
+                <th class="num">笼中雀好价</th>
+                <th class="num">安全买断最高收</th>
+                <th class="num">7天快出净利(扣¥8邮)</th>
+                <th class="num">逃生门 & 波动</th>
+                <th class="num" style="min-width: 140px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="dealsTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ── 视图 3：我的持仓保鲜架 ── -->
+    <div id="positionsPane" class="hidden">
+      <div class="pos-summary-bar" id="posSummaryBar"></div>
+      <div class="pos-toolbar">
+        <span class="pos-hint" id="posModeHint"></span>
+        <button id="posRefreshBtn" class="btn-outline" type="button">刷新估值</button>
+      </div>
+      <section class="pos-grid" id="posGrid"></section>
+    </div>
+
+    <footer class="footer">
+      <span>各商家回收口径不同（官方实价 / 问卷推算 / 二手价减差价）；标有「高危避雷」的商家仅作行情参考，已自动排除出最高回收推荐。买断净利已默认扣除寄出邮费 ¥8，排除海螺代售制。</span>
+    </footer>
+  </main>
+
+  <!-- L1 采集新游戏悬浮弹窗 -->
+  <div class="dialog-backdrop hidden" id="collectModal">
+    <div class="dialog-panel" role="dialog" aria-modal="true" aria-labelledby="collectModalTitle">
+      <div class="dialog-head">
+        <h2 id="collectModalTitle">采集新游戏</h2>
+        <button class="icon-close" id="collectModalClose" type="button" aria-label="关闭采集弹窗">×</button>
+      </div>
+      <div class="dialog-body">
+        <p class="dialog-desc" id="collectHint">连接本地 FastAPI 服务后可在线搜采或一键同步热销榜。</p>
+
+        <div class="dialog-section">
+          <label class="field-label" for="collectKeyword">按关键词搜采（多个用逗号分隔）</label>
+          <div class="field-row">
+            <input id="collectKeyword" class="text-input" type="text" placeholder="例如：喷射战士3, 双人成行" />
+            <select id="collectPlatform" class="sort-select" aria-label="采集平台">
+              <option value="ALL">全平台</option>
+              <option value="NS">NS</option>
+              <option value="NS2">NS2</option>
+              <option value="PS5">PS5</option>
+              <option value="PS4">PS4</option>
+            </select>
+          </div>
+          <div class="dialog-actions">
+            <button id="collectBtn" class="btn-ink" type="button">开始搜采</button>
+          </div>
+        </div>
+
+        <div class="dialog-divider"><span>或</span></div>
+
+        <div class="dialog-section">
+          <div class="hot-box">
+            <div>
+              <div class="hot-title">一键同步热销榜</div>
+              <div class="hot-desc">批量拉取 6 家免登录商家热销目录（蘑菇全库缓存 + 不二家/老猎人列表直入库 + 头部补拉详情与历史曲线）。</div>
+            </div>
+            <button id="collectHotBtn" class="btn-emerald" type="button">同步热销榜</button>
+          </div>
+        </div>
+
+        <div id="collectProgress" class="collect-progress hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- L1 悬浮玻璃右侧详情抽屉 -->
+  <div class="drawer-backdrop hidden" id="detailModal">
+    <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="游戏行情详情">
+      <div class="drawer-topbar">
+        <span class="drawer-label">行情详情</span>
+        <button class="icon-close" id="modalClose" type="button" aria-label="关闭详情抽屉">×</button>
+      </div>
+      <div class="drawer-body" id="detailContent"></div>
+    </aside>
+  </div>
+
+  <script src="../data/snapshot.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

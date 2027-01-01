@@ -1,0 +1,22 @@
+services:
+  game-card-price:
+    build: .
+    container_name: game-card-price
+    restart: unless-stopped
+    ports:
+      - "18765:8080"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      # Optional: fallback HTTP proxy when domestic APIs time out
+      # CARD_FALLBACK_PROXY: "http://host.docker.internal:7890"
+      # Optional: Baibiandui token (danger-flagged reference only)
+      # BAIBIANDUI_T: ""
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=4).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

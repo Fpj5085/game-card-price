@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.log
+
+# Generated large offline snapshots (keep prices.db and mogu_catalog_cache.json as seed data)
+data/snapshot.json
+data/snapshot.js
+
+# Internal research notes
+docs/PRODUCT-ROADMAP.md
